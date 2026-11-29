@@ -1,10 +1,11 @@
-
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Authorization;
 using DotNetAssignmentApp.Data;
 
 namespace DotNetAssignmentApp.Controllers
 {
+    [Authorize(Policy = "WarehouseAccess")]
     public class InventoryController : Controller
     {
         private readonly ApplicationDbContext _context;
