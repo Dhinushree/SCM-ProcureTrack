@@ -1,5 +1,6 @@
 
 using Microsoft.AspNetCore.Identity;
+using Microsoft.Extensions.Configuration;
 
 namespace DotNetAssignmentApp.Data
 {
@@ -13,6 +14,23 @@ namespace DotNetAssignmentApp.Data
 
             var userManager = serviceProvider
                 .GetRequiredService<UserManager<IdentityUser>>();
+
+            var configuration = serviceProvider
+                .GetRequiredService<IConfiguration>();
+
+            // Read passwords from User Secrets
+            var procurementPassword =
+                configuration["DemoUsers:ProcurementPassword"];
+
+            var warehousePassword =
+                configuration["DemoUsers:WarehousePassword"];
+
+            if (string.IsNullOrWhiteSpace(procurementPassword) ||
+                string.IsNullOrWhiteSpace(warehousePassword))
+            {
+                throw new InvalidOperationException(
+                    "Demo user passwords are missing from configuration.");
+            }
 
             // Create the two required roles
             string[] roles =
@@ -34,13 +52,13 @@ namespace DotNetAssignmentApp.Data
             await CreateUserAsync(
                 userManager,
                 "procurement@scm.local",
-                "Procure@123",
+                procurementPassword,
                 "Procurement Officer");
 
             await CreateUserAsync(
                 userManager,
                 "warehouse@scm.local",
-                "Warehouse@123",
+                warehousePassword,
                 "Warehouse Storekeeper");
         }
 

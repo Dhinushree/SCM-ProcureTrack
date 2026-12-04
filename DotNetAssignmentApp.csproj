@@ -1,4 +1,4 @@
-
+﻿
 <Project Sdk="Microsoft.NET.Sdk.Web">
 
   <PropertyGroup>
@@ -8,6 +8,7 @@
 
     <!-- Exclude the test project from main project file scanning -->
     <DefaultItemExcludes>$(DefaultItemExcludes);DotNetAssignmentApp.Tests/**</DefaultItemExcludes>
+    <UserSecretsId>3dce1d62-e7b2-42a0-a72a-4a5d60b25659</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>
