@@ -9,10 +9,15 @@ using DotNetAssignmentApp.ViewModels;
 
 namespace DotNetAssignmentApp.Controllers
 {
-    [Authorize(Policy = "ProcurementAccess")]
+    [Authorize]
     public class PurchaseOrdersController : Controller
     {
         private readonly ApplicationDbContext _context;
+
+        private static readonly string[] AllowedCurrencies =
+        {
+            "INR", "USD", "EUR", "GBP", "AED", "SGD"
+        };
 
         public PurchaseOrdersController(ApplicationDbContext context)
         {
@@ -20,6 +25,7 @@ namespace DotNetAssignmentApp.Controllers
         }
 
         // GET: PurchaseOrders
+        // Both Procurement and Warehouse can view Purchase Orders.
         public async Task<IActionResult> Index(
             int? vendorId,
             DateTime? fromDate,
@@ -95,6 +101,7 @@ namespace DotNetAssignmentApp.Controllers
         }
 
         // GET: PurchaseOrders/Create
+        [Authorize(Policy = "ProcurementAccess")]
         public async Task<IActionResult> Create()
         {
             await LoadDropdowns();
@@ -102,7 +109,8 @@ namespace DotNetAssignmentApp.Controllers
             var model = new PurchaseOrderViewModel
             {
                 OrderDate = DateTime.Today,
-                ExpectedDeliveryDate = DateTime.Today.AddDays(7)
+                ExpectedDeliveryDate = DateTime.Today.AddDays(7),
+                Currency = "INR"
             };
 
             return View(model);
@@ -111,6 +119,7 @@ namespace DotNetAssignmentApp.Controllers
         // POST: PurchaseOrders/Create
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Policy = "ProcurementAccess")]
         public async Task<IActionResult> Create(
             PurchaseOrderViewModel model)
         {
@@ -159,6 +168,7 @@ namespace DotNetAssignmentApp.Controllers
                 OrderDate = model.OrderDate,
                 ExpectedDeliveryDate = model.ExpectedDeliveryDate,
                 Remarks = model.Remarks,
+                Currency = model.Currency,
                 Status = "Draft",
                 Subtotal = subtotal,
                 TaxAmount = taxAmount,
@@ -176,6 +186,7 @@ namespace DotNetAssignmentApp.Controllers
         }
 
         // GET: PurchaseOrders/Edit/5
+        [Authorize(Policy = "ProcurementAccess")]
         public async Task<IActionResult> Edit(int id)
         {
             var purchaseOrder = await _context.PurchaseOrders
@@ -216,6 +227,9 @@ namespace DotNetAssignmentApp.Controllers
                 ExpectedDeliveryDate =
                     purchaseOrder.ExpectedDeliveryDate,
                 Remarks = purchaseOrder.Remarks,
+                Currency = string.IsNullOrWhiteSpace(purchaseOrder.Currency)
+                    ? "INR"
+                    : purchaseOrder.Currency,
 
                 Items = purchaseOrder.OrderDetails
                     .Select(detail => new PurchaseOrderItemViewModel
@@ -239,6 +253,7 @@ namespace DotNetAssignmentApp.Controllers
         // POST: PurchaseOrders/Edit/5
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Policy = "ProcurementAccess")]
         public async Task<IActionResult> Edit(
             int id,
             PurchaseOrderViewModel model)
@@ -339,6 +354,7 @@ namespace DotNetAssignmentApp.Controllers
                 purchaseOrder.ExpectedDeliveryDate =
                     model.ExpectedDeliveryDate;
                 purchaseOrder.Remarks = model.Remarks;
+                purchaseOrder.Currency = model.Currency;
 
                 // Remove existing line items
                 _context.PurchaseOrderDetails.RemoveRange(
@@ -408,6 +424,7 @@ namespace DotNetAssignmentApp.Controllers
         // POST: PurchaseOrders/Approve/5
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Policy = "ProcurementAccess")]
         public async Task<IActionResult> Approve(int id)
         {
             var purchaseOrder = await _context.PurchaseOrders
@@ -440,6 +457,7 @@ namespace DotNetAssignmentApp.Controllers
         // POST: PurchaseOrders/Cancel/5
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Policy = "ProcurementAccess")]
         public async Task<IActionResult> Cancel(int id)
         {
             var purchaseOrder = await _context.PurchaseOrders
@@ -507,6 +525,14 @@ namespace DotNetAssignmentApp.Controllers
                 ModelState.AddModelError(
                     "",
                     "Select a valid item for every row.");
+            }
+
+            if (string.IsNullOrWhiteSpace(model.Currency) ||
+                !AllowedCurrencies.Contains(model.Currency))
+            {
+                ModelState.AddModelError(
+                    nameof(model.Currency),
+                    "Select a valid currency.");
             }
         }
 

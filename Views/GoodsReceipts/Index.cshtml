@@ -10,9 +10,12 @@
     <div class="d-flex justify-content-between align-items-center mb-4">
         <h2>Goods Receipt Notes</h2>
 
-        <a asp-action="Create" class="btn btn-primary">
-            + Create GRN
-        </a>
+        @if (User.IsInRole("Warehouse Storekeeper"))
+        {
+            <a asp-action="Create" class="btn btn-primary">
+                + Create GRN
+            </a>
+        }
     </div>
 
     @if (TempData["Success"] != null)

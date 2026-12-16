@@ -58,11 +58,22 @@
 
                         @if (User.Identity != null && User.Identity.IsAuthenticated)
                         {
+                            @if (User.IsInRole("Warehouse Storekeeper"))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link text-dark"
+                                       asp-controller="Inventory"
+                                       asp-action="Index">
+                                        Inventory
+                                    </a>
+                                </li>
+                            }
+
                             <li class="nav-item">
                                 <a class="nav-link text-dark"
                                    asp-controller="Items"
                                    asp-action="Index">
-                                    Inventory
+                                    Item Master
                                 </a>
                             </li>
 

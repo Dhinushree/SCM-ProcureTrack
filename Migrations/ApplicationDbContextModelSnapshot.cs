@@ -16,7 +16,7 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261124121306_AddIdentityTables";
+    public override string LastMigrationId => "20261216141804_AddCurrencyToPurchaseOrder";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -207,6 +207,11 @@ partial class ApplicationDbContextModelSnapshot : ModelSnapshot
 
                 b.Property<DateTime>("CreatedAt")
                     .HasColumnType("datetime2");
+
+                b.Property<string>("Currency")
+                    .IsRequired()
+                    .HasMaxLength(3)
+                    .HasColumnType("nvarchar(3)");
 
                 b.Property<DateTime>("ExpectedDeliveryDate")
                     .HasColumnType("datetime2");

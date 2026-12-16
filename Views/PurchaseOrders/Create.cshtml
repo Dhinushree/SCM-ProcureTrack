@@ -3,6 +3,16 @@
 
 @{
     ViewData["Title"] = "Create Purchase Order";
+
+    var currencies = new List<SelectListItem>
+    {
+        new SelectListItem { Value = "INR", Text = "INR (₹) - Indian Rupee" },
+        new SelectListItem { Value = "USD", Text = "USD ($) - US Dollar" },
+        new SelectListItem { Value = "EUR", Text = "EUR (€) - Euro" },
+        new SelectListItem { Value = "GBP", Text = "GBP (£) - British Pound" },
+        new SelectListItem { Value = "AED", Text = "AED (د.إ) - UAE Dirham" },
+        new SelectListItem { Value = "SGD", Text = "SGD (S$) - Singapore Dollar" }
+    };
 }
 
 <div class="container mt-4">
@@ -30,17 +40,35 @@
                                 class="form-select">
                             <option value="">-- Select Vendor --</option>
                         </select>
-                        <span asp-validation-for="VendorId" class="text-danger"></span>
+                        <span asp-validation-for="VendorId"
+                              class="text-danger"></span>
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label asp-for="OrderDate" class="form-label">Order Date</label>
-                        <input asp-for="OrderDate" type="date" class="form-control" />
-                        <span asp-validation-for="OrderDate" class="text-danger"></span>
+                        <label asp-for="Currency" class="form-label">
+                            Currency
+                        </label>
+                        <select asp-for="Currency"
+                                asp-items="currencies"
+                                class="form-select">
+                        </select>
+                        <span asp-validation-for="Currency"
+                              class="text-danger"></span>
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label asp-for="ExpectedDeliveryDate" class="form-label">
+                        <label asp-for="OrderDate" class="form-label">
+                            Order Date
+                        </label>
+                        <input asp-for="OrderDate"
+                               type="date" class="form-control" />
+                        <span asp-validation-for="OrderDate"
+                              class="text-danger"></span>
+                    </div>
+
+                    <div class="col-md-6 mb-3">
+                        <label asp-for="ExpectedDeliveryDate"
+                               class="form-label">
                             Expected Delivery Date
                         </label>
                         <input asp-for="ExpectedDeliveryDate"
@@ -50,9 +78,13 @@
                     </div>
 
                     <div class="col-md-6 mb-3">
-                        <label asp-for="Remarks" class="form-label">Remarks</label>
-                        <textarea asp-for="Remarks" class="form-control"
-                                  rows="2" placeholder="Enter remarks"></textarea>
+                        <label asp-for="Remarks" class="form-label">
+                            Remarks
+                        </label>
+                        <textarea asp-for="Remarks"
+                                  class="form-control"
+                                  rows="2"
+                                  placeholder="Enter remarks"></textarea>
                     </div>
 
                 </div>

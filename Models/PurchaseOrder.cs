@@ -1,3 +1,4 @@
+
 using System.ComponentModel.DataAnnotations;
 
 namespace DotNetAssignmentApp.Models
@@ -27,6 +28,10 @@ namespace DotNetAssignmentApp.Models
         public decimal TaxAmount { get; set; }
 
         public decimal GrandTotal { get; set; }
+
+        [Required]
+        [StringLength(3)]
+        public string Currency { get; set; } = "INR";
 
         public DateTime CreatedAt { get; set; } = DateTime.UtcNow;
 

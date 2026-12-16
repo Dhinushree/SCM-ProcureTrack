@@ -14,6 +14,11 @@ namespace DotNetAssignmentApp.ViewModels
         [Required]
         public DateTime ExpectedDeliveryDate { get; set; }
 
+        [Required]
+        [RegularExpression("^(INR|USD|EUR|GBP|AED|SGD)$",
+            ErrorMessage = "Please select a valid currency.")]
+        public string Currency { get; set; } = "INR";
+
         [StringLength(500)]
         public string? Remarks { get; set; }
 

@@ -1,3 +1,4 @@
+
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -30,7 +31,38 @@ public class HomeController : Controller
                 .CountAsync(x => x.Status == "Approved"
                               || x.Status == "Partially Received");
 
-        // Calculate pending delivery value using remaining quantities
+        // Supported currencies
+        var currencies = new[]
+        {
+            "INR", "USD", "EUR", "GBP", "AED", "SGD"
+        };
+
+        // Initialize currency-wise Purchase Order totals
+        var purchaseOrderTotals = currencies.ToDictionary(
+            currency => currency,
+            currency => 0m
+        );
+
+        var purchaseOrderAmounts = await _context.PurchaseOrders
+            .GroupBy(x => x.Currency)
+            .Select(group => new
+            {
+                Currency = group.Key,
+                Total = group.Sum(x => x.GrandTotal)
+            })
+            .ToListAsync();
+
+        foreach (var amount in purchaseOrderAmounts)
+        {
+            if (purchaseOrderTotals.ContainsKey(amount.Currency))
+            {
+                purchaseOrderTotals[amount.Currency] = amount.Total;
+            }
+        }
+
+        ViewBag.PurchaseOrderTotalsByCurrency = purchaseOrderTotals;
+
+        // Get open Purchase Orders
         var openOrders = await _context.PurchaseOrders
             .Where(x => x.Status == "Approved"
                      || x.Status == "Partially Received")
@@ -38,16 +70,46 @@ public class HomeController : Controller
             .ThenInclude(x => x.Item)
             .ToListAsync();
 
-        decimal pendingDeliveryValue = 0;
+        // Initialize currency-wise pending delivery totals
+        var pendingDeliveryTotals = currencies.ToDictionary(
+            currency => currency,
+            currency => 0m
+        );
 
+        // Get all relevant Purchase Order Detail IDs
+        var orderDetailIds = openOrders
+            .SelectMany(order => order.OrderDetails)
+            .Select(detail => detail.PurchaseOrderDetailId)
+            .ToList();
+
+        // Fetch accepted quantities in one query
+        var acceptedQuantities = await _context.GoodsReceiptDetails
+            .Where(x => orderDetailIds.Contains(x.PurchaseOrderDetailId))
+            .GroupBy(x => x.PurchaseOrderDetailId)
+            .Select(group => new
+            {
+                PurchaseOrderDetailId = group.Key,
+                AcceptedQuantity = group.Sum(x => x.AcceptedQuantity)
+            })
+            .ToDictionaryAsync(
+                x => x.PurchaseOrderDetailId,
+                x => x.AcceptedQuantity
+            );
+
+        // Calculate pending delivery value separately for each currency
         foreach (var order in openOrders)
         {
+            if (!pendingDeliveryTotals.ContainsKey(order.Currency))
+            {
+                continue;
+            }
+
             foreach (var detail in order.OrderDetails)
             {
-                var acceptedQuantity = await _context.GoodsReceiptDetails
-                    .Where(x => x.PurchaseOrderDetailId ==
-                                detail.PurchaseOrderDetailId)
-                    .SumAsync(x => (decimal?)x.AcceptedQuantity) ?? 0;
+                acceptedQuantities.TryGetValue(
+                    detail.PurchaseOrderDetailId,
+                    out var acceptedQuantity
+                );
 
                 var pendingQuantity =
                     detail.OrderedQuantity - acceptedQuantity;
@@ -60,14 +122,15 @@ public class HomeController : Controller
                     var pendingTax =
                         pendingSubtotal * detail.TaxPercentage / 100;
 
-                    pendingDeliveryValue +=
+                    pendingDeliveryTotals[order.Currency] +=
                         pendingSubtotal + pendingTax;
                 }
             }
         }
 
-        ViewBag.PendingDeliveryValue = pendingDeliveryValue;
+        ViewBag.PendingDeliveryByCurrency = pendingDeliveryTotals;
 
+        // Low Stock Items
         ViewBag.LowStockItems =
             await _context.Items
                 .CountAsync(x => x.CurrentStock <= x.ReorderLevel);

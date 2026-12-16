@@ -10,7 +10,7 @@ using DotNetAssignmentApp.Services;
 
 namespace DotNetAssignmentApp.Controllers
 {
-    [Authorize(Policy = "WarehouseAccess")]
+    [Authorize]
     public class GoodsReceiptsController : Controller
     {
         private readonly ApplicationDbContext _context;
@@ -23,6 +23,7 @@ namespace DotNetAssignmentApp.Controllers
         }
 
         // GET: GoodsReceipts
+        // Both Procurement and Warehouse can view GRNs.
         public async Task<IActionResult> Index()
         {
             var receipts = await _context.GoodsReceiptNotes
@@ -34,6 +35,7 @@ namespace DotNetAssignmentApp.Controllers
         }
 
         // GET: GoodsReceipts/Details/5
+        // Both roles can view GRN details.
         public async Task<IActionResult> Details(int id)
         {
             var grn = await _context.GoodsReceiptNotes
@@ -53,6 +55,8 @@ namespace DotNetAssignmentApp.Controllers
         }
 
         // GET: GoodsReceipts/Create
+        // Only Warehouse can create GRN.
+        [Authorize(Policy = "WarehouseAccess")]
         public async Task<IActionResult> Create()
         {
             await LoadPurchaseOrders();
@@ -64,6 +68,8 @@ namespace DotNetAssignmentApp.Controllers
         }
 
         // GET: GoodsReceipts/CreateForPO
+        // Only Warehouse can receive goods against a PO.
+        [Authorize(Policy = "WarehouseAccess")]
         public async Task<IActionResult> CreateForPO(int purchaseOrderId)
         {
             var order = await _context.PurchaseOrders
@@ -116,8 +122,10 @@ namespace DotNetAssignmentApp.Controllers
         }
 
         // POST: GoodsReceipts/Create
+        // Only Warehouse can submit GRN.
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [Authorize(Policy = "WarehouseAccess")]
         public async Task<IActionResult> Create(
             GoodsReceiptViewModel model)
         {
@@ -145,8 +153,26 @@ namespace DotNetAssignmentApp.Controllers
                     "No receipt items were provided.");
             }
 
+            // At least one item must have a positive received quantity.
+            bool hasReceivedItem = model.Items.Any(item =>
+                item.ReceivedQuantity > 0);
+
+            if (!hasReceivedItem)
+            {
+                ModelState.AddModelError("",
+                    "Please enter a Received Quantity greater than zero for at least one item.");
+            }
+
             foreach (var receivedItem in model.Items)
             {
+                // Allow untouched rows when the PO contains multiple items.
+                if (receivedItem.ReceivedQuantity == 0 &&
+                    receivedItem.AcceptedQuantity == 0 &&
+                    receivedItem.RejectedQuantity == 0)
+                {
+                    continue;
+                }
+
                 var poDetail = order.OrderDetails.FirstOrDefault(d =>
                     d.PurchaseOrderDetailId ==
                     receivedItem.PurchaseOrderDetailId);
@@ -159,12 +185,21 @@ namespace DotNetAssignmentApp.Controllers
                     continue;
                 }
 
+                // Received quantity must be greater than zero.
+                if (receivedItem.ReceivedQuantity <= 0)
+                {
+                    ModelState.AddModelError("",
+                        $"Received quantity must be greater than zero for {poDetail.Item?.ItemName}.");
+
+                    continue;
+                }
+
                 var previouslyAccepted = await _context.GoodsReceiptDetails
                     .Where(g => g.PurchaseOrderDetailId ==
                                 poDetail.PurchaseOrderDetailId)
                     .SumAsync(g => (decimal?)g.AcceptedQuantity) ?? 0;
 
-                // Validate received, accepted and rejected quantities
+                // Validate received, accepted and rejected quantities.
                 if (!_validator.IsReceiptQuantityValid(
                     receivedItem.ReceivedQuantity,
                     receivedItem.AcceptedQuantity,
@@ -174,7 +209,7 @@ namespace DotNetAssignmentApp.Controllers
                         "Invalid receipt quantities. Accepted plus rejected must equal received quantity, and quantities cannot be negative.");
                 }
 
-                // Validate cumulative accepted quantity
+                // Validate cumulative accepted quantity.
                 if (!_validator.IsAcceptedQuantityWithinOrder(
                     poDetail.OrderedQuantity,
                     previouslyAccepted,
@@ -185,6 +220,7 @@ namespace DotNetAssignmentApp.Controllers
                 }
             }
 
+            // Stop saving if any validation fails.
             if (!ModelState.IsValid)
             {
                 ViewBag.PONumber = order.PONumber;
@@ -213,6 +249,7 @@ namespace DotNetAssignmentApp.Controllers
 
                 foreach (var receivedItem in model.Items)
                 {
+                    // Skip untouched items.
                     if (receivedItem.ReceivedQuantity == 0)
                         continue;
 
@@ -250,12 +287,12 @@ namespace DotNetAssignmentApp.Controllers
 
                     _context.GoodsReceiptDetails.Add(grnDetail);
 
-                    // Update item stock using accepted quantity only
+                    // Update stock using accepted quantity only.
                     item.CurrentStock += receivedItem.AcceptedQuantity;
 
                     await _context.SaveChangesAsync();
 
-                    // Create inventory ledger entry
+                    // Create inventory ledger entry.
                     if (receivedItem.AcceptedQuantity > 0)
                     {
                         _context.InventoryLedgers.Add(
@@ -285,7 +322,7 @@ namespace DotNetAssignmentApp.Controllers
 
                 await _context.SaveChangesAsync();
 
-                // Update Purchase Order status
+                // Update Purchase Order status.
                 bool allCompleted = true;
                 bool anyReceived = false;
 
@@ -331,7 +368,7 @@ namespace DotNetAssignmentApp.Controllers
             }
         }
 
-        // Load active Purchase Orders
+        // Load active Purchase Orders.
         private async Task LoadPurchaseOrders()
         {
             var orders = await _context.PurchaseOrders
