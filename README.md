@@ -1,4 +1,3 @@
-
 # SCM ProcureTrack
 ## Supply Chain Procurement Management System
 
@@ -55,6 +54,7 @@ The application follows the ASP.NET Core MVC architecture.
 ### 4. Application Modules
 
 #### 4.1 Vendor Master
+
 - Create new vendors.
 - View vendor details.
 - Edit vendor information.
@@ -63,6 +63,7 @@ The application follows the ASP.NET Core MVC architecture.
 - Validate duplicate vendor codes.
 
 #### 4.2 Item / Material Master
+
 - Create and manage materials.
 - Maintain item code and item name.
 - Maintain category and unit of measure.
@@ -70,22 +71,25 @@ The application follows the ASP.NET Core MVC architecture.
 - Track current stock.
 
 #### 4.3 Purchase Order Management
+
 - Create purchase orders.
 - Generate automatic PO numbers.
 - Select vendors and materials.
 - Support multiple items in a purchase order.
+- Select a currency while creating a purchase order.
 - Calculate subtotal, tax and grand total.
 - Approve and cancel eligible purchase orders.
 - Maintain purchase order status.
 - Prevent editing after approval.
 
-Purchase Order Lifecycle:
+**Purchase Order Lifecycle:**
 
 Draft → Approved → Partially Received → Completed
 
 Cancelled is also supported as a separate status.
 
 #### 4.4 Goods Receipt Note (GRN)
+
 - Create GRN against an approved purchase order.
 - Record received quantity.
 - Record accepted quantity.
@@ -96,6 +100,7 @@ Cancelled is also supported as a separate status.
 - Use database transactions for GRN posting.
 
 #### 4.5 Inventory Management
+
 - Maintain inventory transaction history.
 - Track stock-in transactions.
 - Display item-wise stock balance.
@@ -105,26 +110,35 @@ Cancelled is also supported as a separate status.
 #### 4.6 Dashboard
 
 The dashboard displays:
+
 - Total Vendors
 - Total Purchase Orders
 - Open Purchase Orders
 - Pending Delivery Value
 - Low Stock Items
+- Quick Actions for navigating to application modules
+- Financial Summary with a currency selector
 
 ### 5. Role-Based Access Control
 
 The application supports two roles.
 
 **Procurement Officer**
+
 - Dashboard
 - Vendor Master
 - Item Master
-- Purchase Order Management
+- Create and edit Purchase Orders
+- Approve or cancel eligible Purchase Orders
+- View Purchase Orders and GRNs
 
 **Warehouse Storekeeper**
+
 - Dashboard
-- Goods Receipt Notes
-- Inventory Ledger
+- View Purchase Orders
+- Create Goods Receipt Notes
+- Record accepted and rejected quantities
+- View Inventory Ledger
 
 ASP.NET Core Identity is used for authentication and role-based authorization.
 
@@ -161,6 +175,7 @@ The MVC application uses Entity Framework Core transactions for GRN stock postin
 ### 8. Installation and Setup
 
 #### Prerequisites
+
 - .NET SDK 11
 - SQL Server 2025
 - SQL Server Management Studio
@@ -179,10 +194,12 @@ Example:
 ```json
 {
   "ConnectionStrings": {
-    "DefaultConnection": "Server=localhost,1433;Database=SCMProcureTrackDB;Trusted_Connection=True;TrustServerCertificate=True;"
+    "DefaultConnection": "Server=localhost;Database=SCMProcureTrackDB;Trusted_Connection=True;TrustServerCertificate=True;"
   }
 }
 ```
+
+Use the correct server name and authentication settings for your SQL Server installation.
 
 #### Step 3: Restore packages
 
@@ -239,6 +256,7 @@ These are development/demo credentials. Change them before any production deploy
 The project uses xUnit for unit testing.
 
 Test coverage includes:
+
 - Vendor model validation.
 - Purchase order subtotal calculation.
 - Purchase order tax calculation.
@@ -249,16 +267,43 @@ Test coverage includes:
 Run tests using:
 
 ```powershell
-dotnet test .\DotNetAssignmentApp.Tests\DotNetAssignmentApp.Tests.csproj
+dotnet test .\SCMProcureTrack.slnx
 ```
 
-**Latest test result:**
+**Latest verified test result:**
 
-- Total Tests: 8
-- Passed: 8
+- Total Tests: 15
+- Passed: 15
 - Failed: 0
+- Skipped: 0
 
-### 11. Error Handling and Security
+### 11. Additional Enhancement – Currency Support
+
+Currency selection was added as an optional enhancement to improve the financial display and purchase order experience.
+
+**11.1 Purchase Order Currency Selection**
+
+- Users can select a currency while creating a Purchase Order.
+- The supported currencies are:
+
+| Currency Code | Currency Name |
+|---|---|
+| INR | Indian Rupee |
+| USD | US Dollar |
+| EUR | Euro |
+| GBP | British Pound |
+| AED | UAE Dirham |
+| SGD | Singapore Dollar |
+
+**11.2 Dashboard Currency Display**
+
+- The Financial Summary includes a currency selector.
+- Users can select a currency for displaying the financial amounts.
+- The currency selector is available for the Purchase Order Amount and Pending Delivery Value display.
+
+**Note:** Currency selection and display are additional enhancements implemented beyond the mandatory assignment requirements.
+
+### 12. Error Handling and Security
 
 - Centralized exception handling middleware.
 - ILogger-based application logging.
@@ -269,7 +314,7 @@ dotnet test .\DotNetAssignmentApp.Tests\DotNetAssignmentApp.Tests.csproj
 - GRN stock updates within database transactions.
 - Server-side validation of business rules.
 
-### 12. Java to .NET Learning Reflection
+### 13. Java to .NET Learning Reflection
 
 With approximately 3.6 years of Java development experience, this project provided an opportunity to learn and implement equivalent concepts using the .NET ecosystem.
 
@@ -286,8 +331,10 @@ Key learning areas:
 
 This project helped strengthen my understanding of full-stack .NET application development and enterprise procurement workflows.
 
-### 13. Conclusion
+### 14. Conclusion
 
 SCM ProcureTrack provides an integrated solution for vendor management, material management, purchase order processing, goods receipt handling and inventory tracking.
 
 The application demonstrates the use of ASP.NET Core MVC, Entity Framework Core, SQL Server, authentication, authorization, transaction management and unit testing in a practical business application.
+
+The additional currency selection feature further enhances the financial display and purchase order experience.
